@@ -27,14 +27,14 @@ const int BAUD = 115200;
 const uint8_t SERIAL_STARTUP_DELAY_MS = 10;
 
 // -- Wifi config
-const char SSID[] = "ssid";
-const char PASS[] = "pass";
+const char SSID[] = "Z Flip7 de Vitor";
+const char PASS[] = "vfkhhzdr9k3dwiv";
 const uint16_t MAX_NETWORK_CONNECTION_TRIES = 360;
 const uint16_t TIME_BETWEEN_CONNECT_TRIES_MS = 500;
 const uint8_t WIFI_DISCONNECT_DELAY_MS = 100;
 
 // -- Network config
-const char HOST[] = "XXX.XXX.XXX.XXX";
+const char HOST[] = "10.199.218.150";
 const uint16_t UDP_PORT = 8888;
 
 // -- OSC config
