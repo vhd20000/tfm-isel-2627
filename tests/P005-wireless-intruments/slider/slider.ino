@@ -3,120 +3,139 @@
  */
 
 #include <Arduino.h>
-#include <WiFi.h>
-#include <OSCMessage.h>
+#include <WiFiOSC.h>
 
-#define PIN_POT 1
+#define PIN_BTN 0
+#define PIN_LDR 1
 
 
+
+// ================================================
+// === Enums
+enum DeviceState {
+  WAITING,
+  OPERATING,
+};
+
+
+
+// ================================================
 // === Constants
+// -- Serial config
 const int BAUD = 115200;
+const uint8_t STARTUP_DELAY_MS = 1000;
+const uint16_t CONTINUOUS_SAMPLING_INTERVAL_MICROS = 1000;  // 1000 µs == 1ms <> 1kHz
 
-const char SSID[] = "ssid";
-const char PASS[] = "pass";
-const char HOST[] = "XXX.XXX.XXX.XXX";
+// -- Communication config (WiFi / UDP / OSC)
+const char SSID[] = "Vodafone-4375EE_2";
+const char PASS[] = "u2q27skf8xFRTXkv";
 const uint16_t UDP_PORT = 8888;
+const char HOST[] = "192.168.1.250";
 const uint16_t OSC_PORT = 6449;
+char OSC_ADDRESS[] = "/slider";
 
-const uint16_t MAX_NETWORK_CONNECTION_TRIES = 360;
-const uint16_t TIME_BETWEEN_CONNECT_TRIES = 500;  // ms
-const uint16_t SEND_INTERVAL_MS = 20;  // send every 20ms = at 50Hz
+// -- Circuit values
+const uint16_t MAX_READ_VALUE = 4095;
+
+// -- LDR thresholds
+const size_t RAW_DATA_BYTES_SIZE = 2;
+
+// -- Other params
+const uint8_t VALUE_DECAY_RATE = 2;
 
 
+
+// ================================================
 // === Variables
-bool isConnectedToNetwork = false;
-bool isConnectedToHost = false;
-NetworkClient client;
-WiFiUDP udp;
+// -- Setup flags
+ConnectionStatus isDeviceConnected;
+bool isBoardInitialized;
+// -- State flags
+DeviceState state;
+uint32_t stateTimestamp;
+// -- System components
+WiFiOSC client;
+// -- Sensor raw data
+uint16_t rawData;
+uint8_t data[RAW_DATA_BYTES_SIZE];
+// -- Other flags
+bool isBtnPressed = false;
 
 
-// === Connection
-// -- Wi-Fi
-bool connectToNetwork(const char ssid[], const char pass[]) {
-  // Set WiFi to station mode and disconnect from an AP if it was previously connected
-  WiFi.mode(WIFI_STA);
-  WiFi.disconnect();
-  delay(100);
 
-  // Connect to Wi-Fi network
-  Serial.print("Connecting to "); Serial.println(ssid);
-  WiFi.begin(ssid, pass);
-  WiFi.setTxPower(WIFI_POWER_8_5dBm);
-
-  // Wait until connection is established, stop if MAX_NETWORK_CONNECTION_TRIES is exceeded
-  int retryCount = 0;
-  while (WiFi.status() != WL_CONNECTED) {
-    if (retryCount > MAX_NETWORK_CONNECTION_TRIES) {
-      Serial.print("Unable to connect to "); Serial.println(ssid);
-      Serial.println("Please try again");
-      return false;
-    }
-
-    delay(TIME_BETWEEN_CONNECT_TRIES);
-    Serial.print(".");
-    retryCount++;
+// ================================================
+// === Functions
+void readLDR() {
+  isBtnPressed = analogRead(PIN_BTN) == MAX_READ_VALUE;
+  if (isBtnPressed) {
+    rawData = analogRead(PIN_LDR);
+  }
+  else {
+    // rawData = rawData > VALUE_DECAY_RATE ? rawData-VALUE_DECAY_RATE : 0;
+    rawData = 0;
   }
 
-  // Connection successful
-  Serial.println("");
-  Serial.println("WiFi connected.");
-  Serial.print("Device IP address: "); Serial.println(WiFi.localIP());
-  return true;
+  data[0] = (rawData >> 8) & 0xFF;
+  data[1] = rawData & 0xFF;
 }
 
-// -- UDP
-bool initUdp() {
-  if (udp.begin(UDP_PORT) == 0) {
-    Serial.println("Failed to initialize UDP");
-    Serial.println("Please try again");
-    return false;
+void sendDataToHost() {
+  client.sendOSCMessage(HOST, OSC_PORT, OSC_ADDRESS, data, RAW_DATA_BYTES_SIZE);
+}
+
+// DEBUG METHODs
+void printDeviceSetupResult() {
+  Serial.println();
+  // -- Comms check msg
+  Serial.print( "are comms setup ? ");
+  if (isDeviceConnected == ConnectionStatus::SUCCESS) {
+    Serial.println( "YES" );
+  } else {
+    Serial.print("No (Error: " ); Serial.print( (uint8_t)isDeviceConnected ); Serial.println( ")" );
   }
-
-  Serial.println("UDP initialized");
-  return true;
 }
 
-// -- OSC
-void sendOSCMessage(char msgAddress[], int16_t data=-1) {
-  // Build OSC message
-  OSCMessage msg(msgAddress);
-  msg.add(data);
-  
-  // Send one UDP datagram to ChucK
-  if (udp.beginPacket(HOST, OSC_PORT)) {
-    msg.send(udp);
-
-    if (udp.endPacket() == 0) {
-      Serial.println("UDP send failed");
-    }
-
-    Serial.print("Successfully sent data!!"); Serial.print("data= "); Serial.println(data);
-  }
-
-  // Release msg allocated memory
-  msg.empty();
+void printData() {
+  Serial.print(data[2]); Serial.print(" "); Serial.print(data[3]); Serial.print("  ("); Serial.print(rawData); Serial.println(")");
 }
 
+
+
+// ================================================
 // === Main cycle
 void run() {
-  sendOSCMessage("/instrument/pedal", analogRead(PIN_POT));
-  delay(SEND_INTERVAL_MS);
+  switch (state) {
+    case WAITING:
+      if (micros() - stateTimestamp >= CONTINUOUS_SAMPLING_INTERVAL_MICROS) {
+        state = OPERATING;
+      }
+      break;
+
+    case OPERATING:
+      readLDR();
+      sendDataToHost();
+      stateTimestamp = micros();
+      state = WAITING;
+      break;
+  }
 }
 
 
+
+// ================================================
 // === Loops
 void setup() {
+  // -- Start up device
   Serial.begin(BAUD);
-  delay(10);
-  
-  isConnectedToNetwork = connectToNetwork(SSID, PASS);
-  isConnectedToHost = initUdp();
+  pinMode(PIN_BTN, INPUT);
+  isDeviceConnected = client.setupConnection(SSID, PASS, UDP_PORT);
+  delay(STARTUP_DELAY_MS);
+
+  // -- DEBUG
+  printDeviceSetupResult();
 }
 
+int val = 0;
 void loop() {
-  if (!isConnectedToNetwork || !isConnectedToHost) {
-    while(1);
-  }
-
   run();
 }

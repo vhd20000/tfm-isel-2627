@@ -12,21 +12,58 @@
 
 
 // === Constants
+// -- Serial config
 const int BAUD = 115200;
+const uint8_t SERIAL_STARTUP_DELAY_MS = 10;
 
-const char SSID[] = "ssid";
-const char PASS[] = "pass";
-const char HOST[] = "XXX.XXX.XXX.XXX";
-const uint16_t UDP_PORT = 8888;
-const uint16_t OSC_PORT = 6449;
-
+// -- Wifi config
+const char SSID[] = "Vodafone-4375EE_2";
+const char PASS[] = "u2q27skf8xFRTXkv";
 const uint16_t MAX_NETWORK_CONNECTION_TRIES = 360;
-const uint16_t TIME_BETWEEN_CONNECT_TRIES = 500;  // ms
-const uint16_t SEND_INTERVAL_MS = 20;  // send every 20ms = at 50Hz
+const uint16_t TIME_BETWEEN_CONNECT_TRIES_MS = 500;
+constexpr uint8_t WIFI_DISCONNECT_DELAY_MS = 100;
 
-const uint8_t ACCEL_ADDR = 0x53; // ADXL345
-const uint8_t GYRO_ADDR  = 0x68; // ITG3200/ITG3205
-const uint8_t MAG_ADDR   = 0x1E; // HMC5883L
+// -- Network config
+const char HOST[] = "192.168.1.250";
+const uint16_t UDP_PORT = 8888;
+
+// -- OSC config
+const uint16_t OSC_PORT = 6449;
+char OSC_ADDRESS[] = "/instrument/gy85";
+const size_t SENSOR_DATA_COUNT = 9;
+const uint16_t SEND_INTERVAL_MS = 20;  // 50Hz
+
+// -- I2C configuration
+const uint32_t SENSOR_CLOCK_FREQ = 100000;
+const size_t SENSOR_REGISTER_BLOCK_SIZE = 6;
+const uint16_t SENSOR_STARTUP_DELAY_MS = 100;
+
+// -- I2C addressess and registers
+// ADXL345 (Accelerometer)
+const uint8_t ACCEL_ADDRESS = 0x53;
+const uint8_t ACCEL_REG_POWER_CTL = 0x2D;
+const uint8_t ACCEL_POWER_CTL_VALUE = 0x08;
+const uint8_t ACCEL_REG_DATA_START = 0x32;
+
+// ITG3200/ITG3205 (Gyroscope)
+const uint8_t GYRO_ADDRESS = 0x68;
+constexpr uint8_t GYRO_REG_PWR_MGM = 0x3E;
+constexpr uint8_t GYRO_PWR_MGM_VALUE = 0x00;
+constexpr uint8_t GYRO_REG_SMPLRT_DIV = 0x15;
+constexpr uint8_t GYRO_SMPLRT_DIV_VALUE = 0x07;
+constexpr uint8_t GYRO_REG_DLPF_FS = 0x16;
+constexpr uint8_t GYRO_DLPF_FS_VALUE = 0x1B;
+constexpr uint8_t GYRO_REG_DATA_START = 0x1D;
+
+// HMC5883L (Magnetometer)
+const uint8_t MAG_ADDRESS = 0x1E;
+constexpr uint8_t MAG_REG_CONFIG_A = 0x00;
+constexpr uint8_t MAG_CONFIG_A_VALUE = 0x70;
+constexpr uint8_t MAG_REG_CONFIG_B = 0x01;
+constexpr uint8_t MAG_CONFIG_B_VALUE = 0x20;
+constexpr uint8_t MAG_REG_MODE = 0x02;
+constexpr uint8_t MAG_CONTINUOUS_MODE_VALUE = 0x00;
+constexpr uint8_t MAG_REG_DATA_START = 0x03;
 
 
 // === Variables
@@ -42,7 +79,7 @@ bool connectToNetwork(const char ssid[], const char pass[]) {
   // Set WiFi to station mode and disconnect from an AP if it was previously connected
   WiFi.mode(WIFI_STA);
   WiFi.disconnect();
-  delay(100);
+  delay(WIFI_DISCONNECT_DELAY_MS);
 
   // Connect to Wi-Fi network
   Serial.print("Connecting to "); Serial.println(ssid);
@@ -58,7 +95,7 @@ bool connectToNetwork(const char ssid[], const char pass[]) {
       return false;
     }
 
-    delay(TIME_BETWEEN_CONNECT_TRIES);
+    delay(TIME_BETWEEN_CONNECT_TRIES_MS);
     Serial.print(".");
     retryCount++;
   }
@@ -109,20 +146,20 @@ void sendOSCMessage(char msgAddress[], int16_t data[], size_t count) {
 // === GY-85 Sensor functions
 void setupSensor() {
   Wire.begin(PIN_SDA, PIN_SCL);
-  Wire.setClock(100000);
+  Wire.setClock(SENSOR_CLOCK_FREQ);
 
-  // Initialize accelerometer: measurement mode
-  writeRegister(ACCEL_ADDR, 0x2D, 0x08);
+  // Initialize accelerometer
+  writeRegister(ACCEL_ADDRESS, ACCEL_REG_POWER_CTL, ACCEL_POWER_CTL_VALUE);
 
-  // Initialize gyroscope: wake up and configure
-  writeRegister(GYRO_ADDR, 0x3E, 0x00);
-  writeRegister(GYRO_ADDR, 0x15, 0x07);
-  writeRegister(GYRO_ADDR, 0x16, 0x1B);
+  // Initialize gyroscope
+  writeRegister(GYRO_ADDRESS, GYRO_REG_PWR_MGM, GYRO_PWR_MGM_VALUE);
+  writeRegister(GYRO_ADDRESS, GYRO_REG_SMPLRT_DIV, GYRO_SMPLRT_DIV_VALUE);
+  writeRegister(GYRO_ADDRESS, GYRO_REG_DLPF_FS, GYRO_DLPF_FS_VALUE);
 
-  // Initialize magnetometer: continuous measurement
-  writeRegister(MAG_ADDR, 0x00, 0x70);
-  writeRegister(MAG_ADDR, 0x01, 0x20);
-  writeRegister(MAG_ADDR, 0x02, 0x00);
+  // Initialize magnetometer
+  writeRegister(MAG_ADDRESS, MAG_REG_CONFIG_A, MAG_CONFIG_A_VALUE);
+  writeRegister(MAG_ADDRESS, MAG_REG_CONFIG_B, MAG_CONFIG_B_VALUE);
+  writeRegister(MAG_ADDRESS, MAG_REG_MODE, MAG_CONTINUOUS_MODE_VALUE);
 }
 
 // Write one register
@@ -153,24 +190,24 @@ bool readRegisters(uint8_t address, uint8_t reg, uint8_t* data, size_t length) {
   return true;
 }
 
-// Combine bytes in little-endian order (ADXL345)
+// Combine bytes in little-endian order (for accelerometer)
 int16_t littleEndian(uint8_t low, uint8_t high) {
   return (int16_t)((uint16_t)high << 8 | low);
 }
 
-// Combine bytes in big-endian order (gyro and magnetometer)
+// Combine bytes in big-endian order (gyroscope and magnetometer)
 int16_t bigEndian(uint8_t high, uint8_t low) {
   return (int16_t)((uint16_t)high << 8 | low);
 }
 
-bool readSensorData(int16_t data[9]) {
-  uint8_t rawData[6];
+bool readSensorData(int16_t data[SENSOR_DATA_COUNT]) {
+  uint8_t rawData[SENSOR_REGISTER_BLOCK_SIZE];
   bool accOk = false;
   bool gyroOk = false;
   bool magOk = false;
 
   // Accelerometer
-  if (readRegisters(ACCEL_ADDR, 0x32, rawData, 6)) {
+  if (readRegisters(ACCEL_ADDRESS, ACCEL_REG_DATA_START, rawData, SENSOR_REGISTER_BLOCK_SIZE)) {
     int16_t ax = littleEndian(rawData[0], rawData[1]);
     int16_t ay = littleEndian(rawData[2], rawData[3]);
     int16_t az = littleEndian(rawData[4], rawData[5]);
@@ -179,7 +216,7 @@ bool readSensorData(int16_t data[9]) {
   }
 
   // Gyroscope
-  if (readRegisters(GYRO_ADDR, 0x1D, rawData, 6)) {
+  if (readRegisters(GYRO_ADDRESS, GYRO_REG_DATA_START, rawData, SENSOR_REGISTER_BLOCK_SIZE)) {
     int16_t gx = bigEndian(rawData[0], rawData[1]);
     int16_t gy = bigEndian(rawData[2], rawData[3]);
     int16_t gz = bigEndian(rawData[4], rawData[5]);
@@ -187,8 +224,8 @@ bool readSensorData(int16_t data[9]) {
     gyroOk = true;
   }
 
-  // Magnetometer: register order is X, Z, Y
-  if (readRegisters(MAG_ADDR, 0x03, rawData, 6)) {
+  // Magnetometer (register order is X, Z, Y)
+  if (readRegisters(MAG_ADDRESS, MAG_REG_DATA_START, rawData, SENSOR_REGISTER_BLOCK_SIZE)) {
     int16_t mx = bigEndian(rawData[0], rawData[1]);
     int16_t mz = bigEndian(rawData[2], rawData[3]);
     int16_t my = bigEndian(rawData[4], rawData[5]);
@@ -202,9 +239,9 @@ bool readSensorData(int16_t data[9]) {
 
 // === Main cycle
 void run() {
-  int16_t sensorData[9];
+  int16_t sensorData[SENSOR_DATA_COUNT];
   if(readSensorData(sensorData)) {
-    sendOSCMessage("/instrument/gy85", sensorData, 9);
+    sendOSCMessage(OSC_ADDRESS, sensorData, SENSOR_DATA_COUNT);
   }
   else {
     Serial.println("Sensor read failed, skipping OSC message");
@@ -216,7 +253,7 @@ void run() {
 // === Loops
 void setup() {
   Serial.begin(BAUD);
-  delay(10);
+  delay(SERIAL_STARTUP_DELAY_MS);
   
   // Handle connection
   isConnectedToNetwork = connectToNetwork(SSID, PASS);
@@ -224,12 +261,12 @@ void setup() {
 
   // Setup sensor reading
   setupSensor();
-  delay(100);
+  delay(SENSOR_STARTUP_DELAY_MS);
 }
 
 void loop() {
   if (!isConnectedToNetwork || !isConnectedToHost) {
-    while(1);
+    while(true);
   }
 
   run();
