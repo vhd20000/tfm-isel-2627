@@ -24,7 +24,7 @@ const uint8_t GYRO_PWR_CONFIG = 0x01;             // Gyroscope Power Configurati
 const uint8_t GYRO_SMPLRT_DIV = 0x15;             // Gyroscope Sample Rate Divider; the sample rate is calculated through this formula <> F_sample = F_internal / (divider + 1); in this register it is defined the value for the "divider"
 const uint8_t GYRO_SMPLRT_DIV_CONFIG = 0x00;      // Gyroscope SRD configuration; will use a divider of "0", internally is the same as using the internal sample rate as is
 const uint8_t GYRO_DLPF_FS = 0x16;                // Gyroscope Digital Low Pass Filter / Full Scale Configuration; datasheet specifies this configuration is compound of two parts/values, FS_SEL (2bits) and DLPF_CFG (3bits)
-const uint8_t GYRO_DLPF_FS_CONFIG = 0x1B;         // Gyroscope DLPF / FS configuration; the datasheet specifies a setting of FS_SEL=3; for a 1kHz of sample rate with a somewhat low pass filter (98Hz) the config is DLPF_CFG=2
+const uint8_t GYRO_DLPF_FS_CONFIG = 0x1A;         // Gyroscope DLPF / FS configuration; the datasheet specifies a setting of FS_SEL=3; for a 1kHz of sample rate with a somewhat low pass filter (98Hz) the config is DLPF_CFG=2
 const uint8_t GYRO_DATA_ADDRESSES_START = 0x1D;   // Gyroscope 1st Data Address - GYRO_XOUT_H; Data addresses go from 0x1D to 0x22 (each coord has 2 data addresses; on the registers the axis are ordered as XYZ)
 const float GYRO_SCALE_FACTOR_LSB = 0.0696;       // Gyroscope Sensitivity Scale Factor; this value is defined on the datasheet, specifying a 14.375 LSB per °/s; the formula for the convertion is: rawValue / FACTOR <~> rawValue * (1/FACTOR); 1/FACTOR == 1/14.375 == ~0.0696
 
@@ -33,7 +33,7 @@ const uint8_t MAG_ADDRESS = 0x1E;                 // Magnetometer I2C address
 const uint8_t MAG_CONFIG_A = 0x00;                // Magnetometer Configuration A (data output rate and measurement configurations) Register
 const uint8_t MAG_CONFIG_A_CONFIG = 0x78;         // Magnetometer CONFIG_A setting; this is a 8bits config where bits 0-1 are for Measurement (MS=0), 2-4 for data output rate (DOR=6 <> 75Hz), 5-6 for num samples averaged (MA=3; for "8", that is the default) and 7 must be kept clear (01111000 <> 0x78)
 const uint8_t MAG_REGISTER_MODE = 0x02;           // Magnetometer Register mode
-const uint8_t MAG_CONTINUOUS_MODE = 0x00;         // Following the datasheet, to setup the magnetometer in continuous read mode the REGISTER_MODE register needs to be set at 00000000 <> 0x00 (the default is 0x01 -> Single read mode; after a read the gyroscope is set on Sleep mode) 
+const uint8_t MAG_CONTINUOUS_MODE = 0x00;         // Following the datasheet, to setup the magnetometer in continuous read mode the REGISTER_MODE register needs to be set at 00000000 <> 0x00 (the default is 0x01 -> Single read mode; after a read the magnetometer is set on Sleep mode) 
 const uint8_t MAG_DATA_ADDRESSES_START = 0x03;    // Magnetometer 1st Data Address - Data Output X MSB Register; Data addresses go from 0x03 to 0x08 (each coord has 2 data addresses; on the registers the axis are ordered as XZY)
 const float MAG_SCALE_FACTOR_MG_LSB = 0.92;       // Magnetometer Scale Factor; since the read values are kept on the default setting, the datasheet recommends apply a Gain value of 1090 to the output (ranges from -2048 to 2047); the resulting scale factor is calculated through this equation: 1000 mG / 1090 LSB = ~0.92 mG/LSB
 
