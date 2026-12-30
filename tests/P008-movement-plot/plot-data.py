@@ -20,9 +20,15 @@ from pythonosc.osc_server import ThreadingOSCUDPServer
 LISTEN_IP = "0.0.0.0"
 LISTEN_PORT = 6449
 OSC_ADDRESS = "/device"
-MAX_POINTS = 100
+MAX_POINTS = 1000
 SENSOR_PLOT_TITLES = ["Accelerometer", "Gyroscope", "Magnetometer"]
-
+SENSOR_PLOT_RANGES = [[-2, 2], [-2000, 2000], [-10, 10]]
+SENSOR_PLOT_UNITS = ["g", "º/s", "mG"]
+MAX_16BITS = 65536
+MAX_10BITS = 1024
+ACC_SCALE_FACTOR = 0.0039
+GYRO_SCALE_FACTOR = 14.375
+MAG_SCALE_FACTOR = 0.92
 
 # ===================================
 # == Variables
@@ -39,11 +45,25 @@ data = {
 
 # ===================================
 # == Functions
-def signed_word(msb, lsb):
-    value = (int(msb) << 8) | int(lsb)
-    print("Received value (ACC_X)= ", value)
-    return value - 65536 if value >= 32768 else value
+def acc_processed_data(msb, lsb, full_res_mode=False):
+    # -- Process accelerometer data (bytes -> raw value -> acceleration, in g)
+    # [when accelerometer is configured in FULL_RES uses 16-bit values; otherwise, measurements use 10 bits]
+    max_raw_value = MAX_16BITS if full_res_mode else MAX_10BITS  # 16-bit or 10-bit range
+    value = (msb << 8) | lsb
+    value = value if full_res_mode else (value & 0x03FF)
+    return (value - max_raw_value if value >= max_raw_value/2 else value) * ACC_SCALE_FACTOR
 
+def gyro_processed_data(msb, lsb):
+    # -- Process gyroscope data (bytes -> raw value -> angular velocity, in °/s)
+    value = (msb << 8) | lsb
+    value = value - MAX_16BITS if value >= MAX_16BITS/2 else value
+    return value / GYRO_SCALE_FACTOR
+
+def mag_processed_data(msb, lsb):
+    # -- Process magnetometer data (bytes -> raw value -> magnetic field, in mG)
+    value = (msb << 8) | lsb
+    value = value - MAX_16BITS if value >= MAX_16BITS/2 else value
+    return value * MAG_SCALE_FACTOR
 
 def receive_sensor_data(address, *values):
     if len(values) != 18:
@@ -51,23 +71,23 @@ def receive_sensor_data(address, *values):
 
     # Accelerometer (LSB, MSB)
     acc = [
-        signed_word(values[1], values[0]),
-        # signed_word(values[3], values[2]),
-        # signed_word(values[5], values[4]),
-    0, 0]
+        acc_processed_data(values[1], values[0]),
+        acc_processed_data(values[3], values[2]),
+        acc_processed_data(values[5], values[4]),
+    ]
 
     # Gyroscope (MSB, LSB)
-    gyro = [ 0, 0, 0
-        # signed_word(values[6], values[7]),
-        # signed_word(values[8], values[9]),
-        # signed_word(values[10], values[11]),
+    gyro = [
+        gyro_processed_data(values[6], values[7]),
+        gyro_processed_data(values[8], values[9]),
+        gyro_processed_data(values[10], values[11]),
     ]
 
     # Magnetometer (MSB, LSB) [XZY -> XYZ]
-    mag = [ 0, 0, 0
-        # signed_word(values[12], values[13]),
-        # signed_word(values[16], values[17]),
-        # signed_word(values[14], values[15]),
+    mag = [
+        mag_processed_data(values[12], values[13]),
+        mag_processed_data(values[16], values[17]),
+        mag_processed_data(values[14], values[15]),
     ]
 
     timestamps.append(time.time() - start_time)
@@ -116,8 +136,9 @@ for ax, sensor in zip(axes, data):
         ax.plot([], [], label="Z")[0],
     ]
     ax.set_title(SENSOR_PLOT_TITLES[i])
-    ax.set_ylabel("Raw value")
+    ax.set_ylabel(f"Raw value ({SENSOR_PLOT_UNITS[i]})")
     ax.legend(loc='upper right')
+    ax.set_ylim(SENSOR_PLOT_RANGES[i])
     ax.grid(True)
     i += 1
 axes[-1].set_xlabel("Time (s)")
