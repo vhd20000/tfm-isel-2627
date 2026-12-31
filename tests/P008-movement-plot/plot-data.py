@@ -4,7 +4,6 @@
   Receives raw sensor data from the device via UDP/OSC and
 plots it to a graph, in real time
 """
-
 from collections import deque
 import threading
 import time
@@ -30,6 +29,7 @@ ACC_SCALE_FACTOR = 0.0039
 GYRO_SCALE_FACTOR = 14.375
 MAG_SCALE_FACTOR = 0.92
 
+
 # ===================================
 # == Variables
 #   NOTE: deque -> fixed size double-ended queue that
@@ -53,17 +53,20 @@ def acc_processed_data(msb, lsb, full_res_mode=False):
     value = value if full_res_mode else (value & 0x03FF)
     return (value - max_raw_value if value >= max_raw_value/2 else value) * ACC_SCALE_FACTOR
 
+
 def gyro_processed_data(msb, lsb):
     # -- Process gyroscope data (bytes -> raw value -> angular velocity, in °/s)
     value = (msb << 8) | lsb
     value = value - MAX_16BITS if value >= MAX_16BITS/2 else value
     return value / GYRO_SCALE_FACTOR
 
+
 def mag_processed_data(msb, lsb):
     # -- Process magnetometer data (bytes -> raw value -> magnetic field, in mG)
     value = (msb << 8) | lsb
     value = value - MAX_16BITS if value >= MAX_16BITS/2 else value
     return value * MAG_SCALE_FACTOR
+
 
 def receive_sensor_data(address, *values):
     if len(values) != 18:
@@ -125,7 +128,7 @@ server_thread.start()
 print(f"Listening for {OSC_ADDRESS} on UDP port {LISTEN_PORT}...")
 
 
-# -- Setup plot
+# -- Setup data plot
 fig, axes = plt.subplots(3, 1, sharex=True, figsize=(12, 8))
 lines = {}
 i = 0
@@ -145,7 +148,7 @@ axes[-1].set_xlabel("Time (s)")
 fig.tight_layout()
 
 
-# -- Run (graph)
+# -- Plot graph
 plot_animation = animation.FuncAnimation(
     fig, update_plot, interval=50, blit=False, cache_frame_data=False
 )
