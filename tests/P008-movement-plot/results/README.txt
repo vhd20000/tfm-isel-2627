@@ -9,6 +9,6 @@
 	- Walking: Simple walking motion. The sensor was placed on the subjects right pocket, then the subject walked back and forth in the test room
 
   > Action Timestapms
-	- Arm move: ~44.5s (start) / ~54.0s (end)
-	- Walking:  ~68.5s (start) / ~83.5s (end)
+	- Arm move: ~ 58.5s (start) / ~ 68.0s (end)
+	- Walking:  ~100.0s (start) / ~119.0s (end)
 	
