@@ -22,7 +22,7 @@ OSC_ADDRESS = "/device"
 MAX_POINTS = 1000
 SENSOR_PLOT_TITLES = ["Accelerometer", "Gyroscope", "Magnetometer"]
 SENSOR_DATA_PLOT_RANGES = [[-2, 2], [-2000, 2000], [-10, 10]]
-SENSOR_DIFFS_PLOT_RANGES = [[-2, 2], [-1000, 1000]]
+SENSOR_DIFFS_PLOT_RANGES = [[-1, 1], [-600, 600]]
 SENSOR_PLOT_UNITS = ["g", "º/s", "mG"]
 MAX_16BITS = 65536
 MAX_10BITS = 1024
@@ -204,7 +204,7 @@ for ax, sensor in zip(difference_axes, differences):
         ax.plot([], [], label="Y")[0],
         ax.plot([], [], label="Z")[0],
     ]
-    ax.set_title(f"{SENSOR_PLOT_TITLES[i]}")
+    ax.set_title(f"{SENSOR_PLOT_TITLES[j]}")
     ax.set_ylabel(f"Difference ({SENSOR_PLOT_UNITS[j]})")
     ax.legend(loc="upper right")
     ax.set_ylim(SENSOR_DIFFS_PLOT_RANGES[j])
