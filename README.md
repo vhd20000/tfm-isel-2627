@@ -7,7 +7,6 @@ The hardware prototype is based on an ESP32-C3 microcontroller and a GY-85 9-DOF
 
 The long-term goal is a multi-dancer system in which each dancer influences a corresponding virtual instrument, with the instruments contributing to a shared, continuously evolving composition.
 
----
 ## Objectives
 
 - Develop a compact wearable device for acquiring dancers' movement data
@@ -17,7 +16,6 @@ The long-term goal is a multi-dancer system in which each dancer influences a co
 - Integrate the acquisition, recognition and music generation modules into a real-time system
 - Evaluate movement recognition, musical coherence and overall system performance
 
----
 ## Repository structure
 
 ```text
@@ -28,8 +26,8 @@ The long-term goal is a multi-dancer system in which each dancer influences a co
     ├── P000-esp32-analog-read/           # Initial ESP32-C3 analog input test
     ├── P001-chuck-double-voice/          # ChucK test of simultaneous musical voices
     ├── P002-arduino-chuck/               # Microcontroller-to-ChucK input test
-    ├── P003-esp32-server-chuck/          # ESP32-C3 → Python server → ChucK communication
-    ├── P004-esp32-chuck-direconn/        # Direct ESP32-C3-to-ChucK UDP/OSC communication
+    ├── P003-esp32-server-chuck/          # ESP32-C3 -> Python server -> ChucK communication test
+    ├── P004-esp32-chuck-direconn/        # Direct ESP32-C3 -> ChucK UDP/OSC communication test
     ├── P005-wireless-intruments/         # Wireless sensor and instrument prototypes
     │   ├── pedal/
     │   ├── slider/
@@ -40,7 +38,7 @@ The long-term goal is a multi-dancer system in which each dancer influences a co
     │   ├── profile/
     │   ├── system-baseline/
     │   └── results/                      # Profiling data and plots (v1 and v2)
-    └── P008-movement-plot/                # Live plotting of movement sensor data
+    └── P008-movement-plot/               # Live plotting of movement sensor data
         ├── device/
         └── results/                      # Captures and movement plots
 ```
@@ -49,17 +47,16 @@ The long-term goal is a multi-dancer system in which each dancer influences a co
 
 | Folder | Description |
 |---|---|
-| `P000-esp32-analog-read` | Basic ESP32-C3 analog input test. |
-| `P001-chuck-double-voice` | Explores simultaneous voices in ChucK. |
-| `P002-arduino-chuck` | Tests sending microcontroller input to ChucK. |
-| `P003-esp32-server-chuck` | Tests wireless sensor input relayed through a Python server to ChucK. |
-| `P004-esp32-chuck-direconn` | Tests direct UDP/OSC communication between the ESP32-C3 and ChucK. |
-| `P005-wireless-intruments` | Combines the wireless device, GY-85 acquisition and ChucK instrument prototypes. |
-| `P006-esp32-gy85-read-9dof` | Tests reading the accelerometer, gyroscope and magnetometer on the GY-85. |
-| `P007-system-profile` | Contains performance and baseline power-consumption experiments, with their results. |
-| `P008-movement-plot` | Receives sensor data over UDP/OSC and plots it in real time; includes example movement captures. |
+| `P000-esp32-analog-read` | Basic ESP32-C3 analog input test |
+| `P001-chuck-double-voice` | Explores simultaneous voices in ChucK |
+| `P002-arduino-chuck` | Tests sending microcontroller input to ChucK |
+| `P003-esp32-server-chuck` | Tests wireless sensor input relayed through a Python server to ChucK |
+| `P004-esp32-chuck-direconn` | Tests direct UDP/OSC communication between the ESP32-C3 and ChucK |
+| `P005-wireless-intruments` | Combines the wireless device, GY-85 acquisition and ChucK instrument prototypes |
+| `P006-esp32-gy85-read-9dof` | Tests reading the accelerometer, gyroscope and magnetometer on the GY-85 |
+| `P007-system-profile` | Contains performance and baseline power-consumption experiments, with their results |
+| `P008-movement-plot` | Receives sensor data over UDP/OSC and plots it in real time; includes example movement captures |
 
----
 ## Technologies
 
 - **Hardware:** ESP32-C3 Super Mini and GY-85 IMU (ADXL345 accelerometer, ITG-3200 gyroscope and HMC5883L magnetometer)
@@ -68,7 +65,6 @@ The long-term goal is a multi-dancer system in which each dancer influences a co
 - **Music programming:** ChucK
 - **Data tools:** Python
 
----
 ## Notes
 
 The `P000`-`P008` directories are separate experiments developed as the project progressed; they are not one unified application with a single build procedure. Check the README or source files inside each experiment for its specific hardware setup and execution details.
