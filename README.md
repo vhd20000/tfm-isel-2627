@@ -54,8 +54,12 @@ The long-term goal is a multi-dancer system in which each dancer influences a co
 | `P004-esp32-chuck-direconn` | Tests direct UDP/OSC communication between the ESP32-C3 and ChucK |
 | `P005-wireless-intruments` | Combines the wireless device, GY-85 acquisition and ChucK instrument prototypes |
 | `P006-esp32-gy85-read-9dof` | Tests reading the accelerometer, gyroscope and magnetometer on the GY-85 |
-| `P007-system-profile` | Contains performance and baseline power-consumption experiments, with their results |
+| `P007-system-profile` | Contains performance and baseline power-consumption tests, including their results, divided into V1 and V2 |
 | `P008-movement-plot` | Receives sensor data over UDP/OSC and plots it in real time; includes example movement captures |
+
+### `P007` Tests segmentation
+
+The profiling experiments in `P007` are divided into two parts, *V1* and *V2*. *V1* covers the initial tests performed on the first hardware prototype, while *V2* includes more detailed tests conducted to assess the impact of the optimizations implemented in the system.
 
 ## Technologies
 
