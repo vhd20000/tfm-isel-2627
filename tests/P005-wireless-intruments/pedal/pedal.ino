@@ -99,7 +99,7 @@ void sendOSCMessage(char msgAddress[], int16_t data=-1) {
 
 // === Main cycle
 void run() {
-  sendOSCMessage("/instrument/pedal", analogRead(PIN_POT));
+  sendOSCMessage("/_pedal", analogRead(PIN_POT));
   delay(SEND_INTERVAL_MS);
 }
 
